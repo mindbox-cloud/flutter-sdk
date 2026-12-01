@@ -1,6 +1,6 @@
 import Flutter
 import UIKit
-import Mindbox
+@_spi(Internal) import Mindbox
 
 
 
@@ -89,7 +89,8 @@ public class MindboxIosPlugin: NSObject, FlutterPlugin {
                 let operationsDomainRaw = args["operationsDomain"] as? String ?? ""
                 let operationsDomain = operationsDomainRaw.isEmpty ? nil : operationsDomainRaw
                 do{
-                    let config = try MBConfiguration(endpoint: endpoint, domain: domain, operationsDomain: operationsDomain, previousInstallationId: prevId, previousDeviceUUID: prevUuid, subscribeCustomerIfCreated: subscribeIfCreated, shouldCreateCustomer: shouldCreateCustomer)
+                    var config = try MBConfiguration(endpoint: endpoint, domain: domain, operationsDomain: operationsDomain, previousInstallationId: prevId, previousDeviceUUID: prevUuid, subscribeCustomerIfCreated: subscribeIfCreated, shouldCreateCustomer: shouldCreateCustomer)
+                    config.integrationFramework = args["integrationFramework"] as? String
                     Mindbox.shared.initialization(configuration: config)
                     result("initialized")
                 }catch let error {

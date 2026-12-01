@@ -45,9 +45,20 @@ sed -i '' "s/  mindbox_platform_interface:.*/  mindbox_platform_interface: ^$ver
 platform_yaml="mindbox_platform_interface/pubspec.yaml"
 sed -i '' "s/^version: .*/version: $version/" $platform_yaml
 
+# Fail loudly if a version substitution didn't land (e.g. the line format
+# changed and sed silently matched nothing, leaving a stale pin).
+assert_pin() { # <file> <grep-ERE>
+  grep -qE "$2" "$1" || { echo "ERROR: pattern /$2/ not found in $1 — version substitution failed"; exit 1; }
+}
+
+integration_framework="mindbox_platform_interface/lib/src/integration_framework.dart"
+sed -i '' "s/const mindboxFlutterVersion = '.*';/const mindboxFlutterVersion = '$version';/" $integration_framework
+assert_pin $integration_framework "const mindboxFlutterVersion = '$version';"
+
 echo "Bump SDK version from $current_version to $version."
 
 git add $platform_yaml
+git add $integration_framework
 git add $ios_yaml
 git add $android_yaml
 git add $common_yaml
@@ -67,12 +78,6 @@ if ! [[ $ios_sdk_version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-rc)?$ ]]; then
   echo "The iOS SDK version number does not match the semver format (X.Y.Z or X.Y.Z-rc)."
   exit 1
 fi
-
-# Fail loudly if a version substitution didn't land (e.g. the line format
-# changed and sed silently matched nothing, leaving a stale pin).
-assert_pin() { # <file> <grep-ERE>
-  grep -qE "$2" "$1" || { echo "ERROR: pattern /$2/ not found in $1 — version substitution failed"; exit 1; }
-}
 
 android_gradle="mindbox_android/android/build.gradle"
 # Every cloud.mindbox artifact in this file ships from the same native release, so they all

@@ -7,6 +7,7 @@ import android.os.Looper
 import androidx.annotation.NonNull
 import cloud.mindbox.mobile_sdk.Mindbox
 import cloud.mindbox.mobile_sdk.MindboxConfiguration
+import cloud.mindbox.mobile_sdk.annotations.MindboxWrapperApi
 import cloud.mindbox.mobile_sdk.inapp.presentation.InAppCallback
 import cloud.mindbox.mobile_sdk.inapp.presentation.callbacks.*
 import cloud.mindbox.mobile_sdk.logger.Level
@@ -68,6 +69,7 @@ class MindboxAndroidPlugin : FlutterPlugin, MethodCallHandler, ActivityAware, Ne
         embeddedBlocks.attach()
     }
 
+    @OptIn(MindboxWrapperApi::class)
     override fun onMethodCall(call: MethodCall, result: Result) {
         when (call.method) {
             "getSdkVersion" -> {
@@ -94,6 +96,10 @@ class MindboxAndroidPlugin : FlutterPlugin, MethodCallHandler, ActivityAware, Ne
                                 ?.let { shouldIncludeVersionCode(it) }
                             (args["disableTrackingIds"] as? Boolean)
                                 ?.let { disableTrackingIds(it) }
+                            try {
+                                integrationFramework(args["integrationFramework"] as? String)
+                            } catch (_: NoSuchMethodError) {
+                            }
                         }
                         .build()
                     Mindbox.init(activity = context, config, listOf())
