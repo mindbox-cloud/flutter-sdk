@@ -167,6 +167,10 @@ jobs:
           # Fail the release if a version substitution didn't land (stale pin).
           assert_pin() { grep -qE "$2" "$1" || { echo "ERROR: pattern /$2/ not found in $1 — substitution failed"; exit 1; }; }
 
+          echo "→ Bumping the wrapper version reported to Mindbox"
+          sed -i "s/const mindboxFlutterVersion = '.*';/const mindboxFlutterVersion = '$VERSION';/" mindbox_platform_interface/lib/src/integration_framework.dart
+          assert_pin mindbox_platform_interface/lib/src/integration_framework.dart "const mindboxFlutterVersion = '$VERSION';"
+
           echo "→ Bumping Android native SDK in build.gradle"
           echo "  Before:" && grep "cloud.mindbox:" mindbox_android/android/build.gradle || true
           # Every cloud.mindbox artifact in this file ships from the same native release, so they all
@@ -241,6 +245,7 @@ jobs:
                   mindbox_android/pubspec.yaml \
                   mindbox_ios/pubspec.yaml \
                   mindbox_platform_interface/pubspec.yaml \
+                  mindbox_platform_interface/lib/src/integration_framework.dart \
                   mindbox_android/android/build.gradle \
                   mindbox_ios/ios/mindbox_ios.podspec \
                   mindbox_ios/ios/mindbox_ios/Package.swift

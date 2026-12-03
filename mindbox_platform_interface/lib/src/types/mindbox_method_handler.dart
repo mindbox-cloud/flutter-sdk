@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 
 import '../../mindbox_platform_interface.dart';
+import '../integration_framework.dart';
 
 class _PendingCallbackMethod {
   _PendingCallbackMethod({
@@ -75,7 +76,10 @@ class MindboxMethodHandler {
             data: 'Try to invoke \'WidgetsFlutterBinding.ensureInitialized()\' '
                 'before initialization.');
       }
-      await channel.invokeMethod('init', configuration.toMap());
+      await channel.invokeMethod('init', {
+        ...configuration.toMap(),
+        'integrationFramework': integrationFramework(),
+      });
 
       if (!_methodHandlerSet) {
         _setMethodCallHandler();
