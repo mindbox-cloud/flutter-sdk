@@ -69,6 +69,26 @@ public class MindboxIosPlugin: NSObject, FlutterPlugin {
         channel.invokeMethod("pushClicked", arguments: [link, payload])
     }
 
+    private func dartTicketProvider() -> TicketProvider {
+        return { [weak self] request in
+            DispatchQueue.main.async {
+                guard let self else {
+                    Mindbox.logger.log(level: .error, message: "[Flutter] Ticket requested: Flutter plugin is released. Return no ticket")
+                    request.resolve(nil)
+                    return
+                }
+                self.channel.invokeMethod("getTicket", arguments: nil) { answer in
+                    if let error = answer as? FlutterError {
+                        Mindbox.logger.log(level: .error, message: "[Flutter] Ticket requested: Dart failed with \(error.code). Return no ticket")
+                    } else if (answer as? NSObject) === FlutterMethodNotImplemented {
+                        Mindbox.logger.log(level: .error, message: "[Flutter] Ticket requested: Dart has no getTicket handler. Return no ticket")
+                    }
+                    request.resolve(answer as? String)
+                }
+            }
+        }
+    }
+
     public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
         switch call.method {
         case "getSdkVersion":
@@ -90,7 +110,8 @@ public class MindboxIosPlugin: NSObject, FlutterPlugin {
                 let operationsDomain = operationsDomainRaw.isEmpty ? nil : operationsDomainRaw
                 do{
                     let config = try MBConfiguration(endpoint: endpoint, domain: domain, operationsDomain: operationsDomain, previousInstallationId: prevId, previousDeviceUUID: prevUuid, subscribeCustomerIfCreated: subscribeIfCreated, shouldCreateCustomer: shouldCreateCustomer)
-                    Mindbox.shared.initialization(configuration: config)
+                    let ticketProvider = args["hasTicketProvider"] as? Bool == true ? dartTicketProvider() : nil
+                    Mindbox.shared.initialization(configuration: config, ticketProvider: ticketProvider)
                     result("initialized")
                 }catch let error {
                     result(FlutterError(code: "-1", message: error.localizedDescription, details: nil))
