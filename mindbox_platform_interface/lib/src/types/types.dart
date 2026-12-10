@@ -1,3 +1,5 @@
+import 'dart:async';
+
 export 'configuration.dart';
 export 'mindbox_method_handler.dart';
 export 'mindbox_mock_method_call_handler.dart';
@@ -11,6 +13,19 @@ typedef InAppClickHandler = void Function(
 
 /// Defines a handler for In-app dismiss
 typedef InAppDismissedHandler = void Function(String id);
+
+/// Returns a Mindbox authentication ticket of the current customer or `null`.
+///
+/// The SDK calls it each time it needs a ticket and never stores the result.
+/// A non-empty string is used as the ticket. `null`, an empty string, an
+/// error or no answer in time means there is no ticket.
+typedef TicketProvider = FutureOr<String?> Function(TicketRequest request);
+
+/// A request of the SDK for an authentication ticket.
+class TicketRequest {
+  /// Creates a request. The SDK creates it for each call of [TicketProvider].
+  TicketRequest();
+}
 
 /// SDK logging levels
 enum LogLevel {
