@@ -86,7 +86,7 @@ class MindboxMethodHandler {
       }
       await channel.invokeMethod('init', {
         ...configuration.toMap(),
-        'hasTicketProvider': _ticketProvider != null,
+        'hasTicketProvider': ticketProvider != null,
       });
 
       final pendingCallbackMethodsCopy =
