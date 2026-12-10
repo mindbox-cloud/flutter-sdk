@@ -7,6 +7,7 @@ import android.os.Looper
 import androidx.annotation.NonNull
 import cloud.mindbox.mobile_sdk.Mindbox
 import cloud.mindbox.mobile_sdk.MindboxConfiguration
+import cloud.mindbox.mobile_sdk.authentication.TicketProvider
 import cloud.mindbox.mobile_sdk.inapp.presentation.InAppCallback
 import cloud.mindbox.mobile_sdk.inapp.presentation.callbacks.*
 import cloud.mindbox.mobile_sdk.logger.Level
@@ -29,6 +30,9 @@ class MindboxAndroidPlugin : FlutterPlugin, MethodCallHandler, ActivityAware, Ne
     private val tokenSubscriptions = mutableListOf<String>()
     private lateinit var channel: MethodChannel
     private lateinit var embeddedBlocks: EmbeddedBlockPluginChannel
+    private val mainHandler = Handler(Looper.getMainLooper())
+    @Volatile
+    private var attachedToEngine = false
 
     inner class InAppCallbackImpl : InAppCallback {
         override fun onInAppClick(id: String, redirectUrl: String, payload: String) {
@@ -57,6 +61,7 @@ class MindboxAndroidPlugin : FlutterPlugin, MethodCallHandler, ActivityAware, Ne
     override fun onAttachedToEngine(flutterPluginBinding: FlutterPlugin.FlutterPluginBinding) {
         channel = MethodChannel(flutterPluginBinding.binaryMessenger, "mindbox.cloud/flutter-sdk")
         channel.setMethodCallHandler(this)
+        attachedToEngine = true
         flutterPluginBinding.platformViewRegistry.registerViewFactory(
             EMBEDDED_BLOCK_VIEW_TYPE,
             EmbeddedBlockPlatformViewFactory(flutterPluginBinding.binaryMessenger),
@@ -94,6 +99,9 @@ class MindboxAndroidPlugin : FlutterPlugin, MethodCallHandler, ActivityAware, Ne
                                 ?.let { shouldIncludeVersionCode(it) }
                             (args["disableTrackingIds"] as? Boolean)
                                 ?.let { disableTrackingIds(it) }
+                            if (args["hasTicketProvider"] == true) {
+                                ticketProvider(dartTicketProvider())
+                            }
                         }
                         .build()
                     Mindbox.init(activity = context, config, listOf())
@@ -260,8 +268,35 @@ class MindboxAndroidPlugin : FlutterPlugin, MethodCallHandler, ActivityAware, Ne
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        attachedToEngine = false
         channel.setMethodCallHandler(null)
         embeddedBlocks.detach()
+    }
+
+    private fun dartTicketProvider(): TicketProvider {
+        val ticketChannel = channel
+        return TicketProvider { request ->
+            if (!attachedToEngine) {
+                Mindbox.writeLog("[Flutter] Ticket requested: Flutter engine is detached. Return no ticket", Level.WARN)
+                request.resolve(null)
+                return@TicketProvider
+            }
+            mainHandler.post {
+                ticketChannel.invokeMethod("getTicket", null, object : Result {
+                    override fun success(result: Any?) = request.resolve(result as? String)
+
+                    override fun error(errorCode: String, errorMessage: String?, errorDetails: Any?) {
+                        Mindbox.writeLog("[Flutter] Ticket requested: Dart failed with $errorCode. Return no ticket", Level.WARN)
+                        request.resolve(null)
+                    }
+
+                    override fun notImplemented() {
+                        Mindbox.writeLog("[Flutter] Ticket requested: Dart has no getTicket handler. Return no ticket", Level.WARN)
+                        request.resolve(null)
+                    }
+                })
+            }
+        }
     }
 
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
