@@ -28,7 +28,10 @@ abstract class MindboxPlatform {
   ///
   /// You can call this method multiple times to set new configuration params.
   /// Read more about [Configuration] parameter.
-  Future<void> init({required Configuration configuration}) =>
+  ///
+  /// A call without [ticketProvider] keeps the current provider.
+  Future<void> init(
+          {required Configuration configuration, TicketProvider? ticketProvider}) =>
       throw UnimplementedError('init() has not been implemented.');
 
   /// Returns native SDK version.

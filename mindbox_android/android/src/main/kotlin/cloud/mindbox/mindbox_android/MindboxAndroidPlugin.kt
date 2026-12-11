@@ -29,6 +29,7 @@ class MindboxAndroidPlugin : FlutterPlugin, MethodCallHandler, ActivityAware, Ne
     private val tokenSubscriptions = mutableListOf<String>()
     private lateinit var channel: MethodChannel
     private lateinit var embeddedBlocks: EmbeddedBlockPluginChannel
+    private var dartTicketProvider: DartTicketProvider? = null
 
     inner class InAppCallbackImpl : InAppCallback {
         override fun onInAppClick(id: String, redirectUrl: String, payload: String) {
@@ -94,6 +95,9 @@ class MindboxAndroidPlugin : FlutterPlugin, MethodCallHandler, ActivityAware, Ne
                                 ?.let { shouldIncludeVersionCode(it) }
                             (args["disableTrackingIds"] as? Boolean)
                                 ?.let { disableTrackingIds(it) }
+                            if (args["hasTicketProvider"] == true) {
+                                ticketProvider(DartTicketProvider(channel).also { dartTicketProvider = it })
+                            }
                         }
                         .build()
                     Mindbox.init(activity = context, config, listOf())
@@ -260,6 +264,7 @@ class MindboxAndroidPlugin : FlutterPlugin, MethodCallHandler, ActivityAware, Ne
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        dartTicketProvider?.detach()
         channel.setMethodCallHandler(null)
         embeddedBlocks.detach()
     }

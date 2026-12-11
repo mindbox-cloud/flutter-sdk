@@ -19,7 +19,9 @@ export 'package:mindbox_platform_interface/mindbox_platform_interface.dart'
         CopyPayloadInAppCallback,
         CustomInAppCallback,
         InAppClickHandler,
-        InAppDismissedHandler;
+        InAppDismissedHandler,
+        TicketProvider,
+        TicketRequest;
 export 'src/embedded_block.dart' show MindboxEmbeddedBlock;
 export 'src/embedded_block_fail_reason.dart' show MindboxEmbeddedBlockFailReason;
 export 'src/embedded_block_loading_strategy.dart' show MindboxEmbeddedBlockLoadingStrategy;
@@ -60,10 +62,15 @@ class Mindbox {
   ///
   /// You can call this method multiple times to set new configuration params.
   /// Read more about [Configuration] parameter.
-  void init({required Configuration configuration}) {
+  ///
+  /// [ticketProvider] returns an authentication ticket for personalized
+  /// in-apps. A call without it keeps the current provider.
+  void init(
+      {required Configuration configuration, TicketProvider? ticketProvider}) {
     _advertisingIdentifierGate.init(
         disableTrackingIds: configuration.disableTrackingIds ?? false);
-    MindboxPlatform.instance.init(configuration: configuration);
+    MindboxPlatform.instance
+        .init(configuration: configuration, ticketProvider: ticketProvider);
   }
 
   /// Method to obtain device UUID.

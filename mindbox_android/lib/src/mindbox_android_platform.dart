@@ -21,8 +21,10 @@ class MindboxAndroidPlatform extends MindboxPlatform {
   /// You can call this method multiple times to set new configuration params.
   /// Read more about [Configuration] parameter.
   @override
-  Future<void> init({required Configuration configuration}) async {
-    await _methodHandler.init(configuration: configuration);
+  Future<void> init(
+      {required Configuration configuration, TicketProvider? ticketProvider}) async {
+    await _methodHandler.init(
+        configuration: configuration, ticketProvider: ticketProvider);
   }
 
   /// Returns device UUID to callback.

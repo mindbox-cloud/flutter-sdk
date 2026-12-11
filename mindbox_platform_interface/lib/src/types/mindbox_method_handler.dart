@@ -48,6 +48,7 @@ class MindboxMethodHandler {
   PushClickHandler? _pushClickHandler;
   InAppClickHandler? _inAppClickHandler;
   InAppDismissedHandler? _inAppDismissedHandler;
+  TicketProvider? _ticketProvider;
   bool _methodHandlerSet = false;
   Future<void> _initFuture = Future.value();
 
@@ -59,14 +60,16 @@ class MindboxMethodHandler {
   ///
   /// You can call this method multiple times to set new configuration params.
   /// Read more about [Configuration] parameter.
-  Future<void> init({required Configuration configuration}) async {
+  Future<void> init(
+      {required Configuration configuration, TicketProvider? ticketProvider}) async {
     _initFuture = _initFuture.then((_) async {
-      await _init(configuration: configuration);
+      await _init(configuration: configuration, ticketProvider: ticketProvider);
     });
     await _initFuture;
   }
 
-  Future<void> _init({required Configuration configuration}) async {
+  Future<void> _init(
+      {required Configuration configuration, TicketProvider? ticketProvider}) async {
     try {
       //ignore: unnecessary_null_comparison
       if (ServicesBinding.instance == null) {
@@ -75,11 +78,16 @@ class MindboxMethodHandler {
             data: 'Try to invoke \'WidgetsFlutterBinding.ensureInitialized()\' '
                 'before initialization.');
       }
-      await channel.invokeMethod('init', configuration.toMap());
-
+      if (ticketProvider != null) {
+        _ticketProvider = ticketProvider;
+      }
       if (!_methodHandlerSet) {
         _setMethodCallHandler();
       }
+      await channel.invokeMethod('init', {
+        ...configuration.toMap(),
+        'hasTicketProvider': ticketProvider != null,
+      });
 
       final pendingCallbackMethodsCopy =
       List<_PendingCallbackMethod>.from(_pendingCallbackMethods);
@@ -355,6 +363,8 @@ class MindboxMethodHandler {
   void _setMethodCallHandler() {
     channel.setMethodCallHandler((call) {
       switch (call.method) {
+        case 'getTicket':
+          return _requestTicket();
         case 'pushClicked':
           _logInfo('Handle method pushClicked');
           if (_pushClickHandler != null) {
@@ -384,6 +394,26 @@ class MindboxMethodHandler {
       return Future.value(true);
     });
     _methodHandlerSet = true;
+  }
+
+  Future<String?> _requestTicket() async {
+    _logInfo('Handle method getTicket');
+    final provider = _ticketProvider;
+    if (provider == null) {
+      _logInfo('Ticket provider not set. Return no ticket');
+      return null;
+    }
+    try {
+      final ticket = await provider(TicketRequest());
+      if (ticket != null && ticket.isEmpty) {
+        _logInfo('Ticket provider returned an empty string. Return no ticket');
+        return null;
+      }
+      return ticket;
+    } catch (e) {
+      _logError('Ticket provider failed with ${e.runtimeType}. Pass the error to the SDK');
+      throw PlatformException(code: 'ticketProviderFailed', message: e.toString());
+    }
   }
 
   void _logInfo(String message) {
