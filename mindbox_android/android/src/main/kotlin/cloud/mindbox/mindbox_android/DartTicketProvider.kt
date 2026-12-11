@@ -31,8 +31,8 @@ internal class DartTicketProvider(channel: MethodChannel) : TicketProvider {
             override fun success(result: Any?) = request.resolve(result as? String)
 
             override fun error(errorCode: String, errorMessage: String?, errorDetails: Any?) {
-                Mindbox.writeLog("[Flutter] Ticket requested: Dart failed with $errorCode. Return no ticket", Level.WARN)
-                request.resolve(null)
+                Mindbox.writeLog("[Flutter] Ticket requested: Dart failed with $errorCode. Pass the error to the SDK", Level.WARN)
+                request.reject(Exception(errorMessage ?: errorCode))
             }
 
             override fun notImplemented() {

@@ -79,8 +79,13 @@ public class MindboxIosPlugin: NSObject, FlutterPlugin {
                 }
                 self.channel.invokeMethod("getTicket", arguments: nil) { answer in
                     if let error = answer as? FlutterError {
-                        Mindbox.logger.log(level: .error, message: "[Flutter] Ticket requested: Dart failed with \(error.code). Return no ticket")
-                    } else if (answer as? NSObject) === FlutterMethodNotImplemented {
+                        Mindbox.logger.log(level: .error, message: "[Flutter] Ticket requested: Dart failed with \(error.code). Pass the error to the SDK")
+                        request.reject(NSError(domain: "cloud.Mindbox.flutter",
+                                               code: 0,
+                                               userInfo: [NSLocalizedDescriptionKey: error.message ?? error.code]))
+                        return
+                    }
+                    if (answer as? NSObject) === FlutterMethodNotImplemented {
                         Mindbox.logger.log(level: .error, message: "[Flutter] Ticket requested: Dart has no getTicket handler. Return no ticket")
                     }
                     request.resolve(answer as? String)

@@ -18,7 +18,8 @@ typedef InAppDismissedHandler = void Function(String id);
 ///
 /// The SDK calls it each time it needs a ticket and never stores the result.
 /// A non-empty string is used as the ticket. `null`, an empty string, an
-/// error or no answer in time means there is no ticket.
+/// error or no answer in time means there is no ticket. A thrown error is
+/// passed to the native SDK, which writes its text to the log.
 typedef TicketProvider = FutureOr<String?> Function(TicketRequest request);
 
 /// A request of the SDK for an authentication ticket.

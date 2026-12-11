@@ -411,8 +411,8 @@ class MindboxMethodHandler {
       }
       return ticket;
     } catch (e) {
-      _logError('Ticket provider failed with ${e.runtimeType}. Return no ticket');
-      return null;
+      _logError('Ticket provider failed with ${e.runtimeType}. Pass the error to the SDK');
+      throw PlatformException(code: 'ticketProviderFailed', message: e.toString());
     }
   }
 
