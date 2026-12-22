@@ -1,5 +1,5 @@
 /// Version of the Mindbox Flutter wrapper.
-const mindboxFlutterVersion = '2.16.0';
+const mindboxFlutterVersion = '2.17.0';
 
 const _flutterVersion = String.fromEnvironment('FLUTTER_VERSION');
 const _unknownVersion = 'unknown';
