@@ -76,6 +76,34 @@ void main() {
   );
 
   test(
+    'init() passes the integration framework to the native channel',
+    () async {
+      final capturedArgs = <String, dynamic>{};
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'init') {
+          capturedArgs.addAll(Map<String, dynamic>.from(call.arguments));
+        }
+        return mindboxMockMethodCallHandler(call);
+      });
+
+      await handler.init(
+        configuration: Configuration(
+          domain: 'domain',
+          endpointIos: 'endpointIos',
+          endpointAndroid: 'endpointAndroid',
+        ),
+      );
+
+      expect(
+        capturedArgs['integrationFramework'],
+        matches(RegExp(r'^flutter/[A-Za-z0-9._+-]+; mindbox-flutter/[0-9]+\.[0-9]+\.[0-9]+(-rc)?$')),
+      );
+      expect(capturedArgs['domain'], 'domain');
+    },
+  );
+
+  test(
     'init() forwards empty operationsDomain by default',
     () async {
       final capturedArgs = <String, dynamic>{};
